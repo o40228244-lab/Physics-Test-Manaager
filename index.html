@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Physics Test Manager</title>
+
+<style>
+body{
+    font-family: Arial, sans-serif;
+    background:#eef3ff;
+    padding:20px;
+}
+
+.container{
+    max-width:900px;
+    margin:auto;
+    background:white;
+    padding:20px;
+    border-radius:12px;
+    box-shadow:0 0 15px rgba(0,0,0,0.1);
+}
+
+h1{
+    text-align:center;
+    color:#2c3e50;
+}
+
+input,select{
+    width:100%;
+    padding:10px;
+    margin-top:10px;
+    border-radius:6px;
+    border:1px solid #ccc;
+    box-sizing:border-box;
+}
+
+button{
+    width:100%;
+    padding:10px;
+    margin-top:10px;
+    border:none;
+    border-radius:6px;
+    background:#2d7ff9;
+    color:white;
+    cursor:pointer;
+}
+
+button:hover{
+    background:#1b5fd6;
+}
+
+table{
+    width:100%;
+    margin-top:20px;
+    border-collapse:collapse;
+}
+
+th,td{
+    border:1px solid #ccc;
+    padding:10px;
+    text-align:center;
+}
+
+th{
+    background:#2980b9;
+    color:white;
+}
+
+.delete-btn{
+    background:red;
+}
+
+.delete-btn:hover{
+    background:darkred;
+}
+</style>
+
+<!-- jsPDF -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<!-- AutoTable -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+
+</head>
+<body>
+
+<div class="container">
+
+<h1>Physics Test Manager</h1>
+
+<select id="classSelect">
+    <option>9th Boys</option>
+    <option>9th Girls</option>
+    <option>10th Boys</option>
+    <option>10th Girls</option>
+</select>
+
+<input type="date" id="testDate">
+
+<input type="number" id="totalMarks" placeholder="Total Marks">
+
+<input type="text" id="studentName" placeholder="Student Name">
+
+<button onclick="addStudent()">Add Student</button>
+
+<table id="studentTable">
+    <thead>
+        <tr>
+            <th>#</th>
+            <th>Student Name</th>
+            <th>Marks</th>
+            <th>Action</th>
+        </tr>
+    </thead>
+    <tbody></tbody>
+</table>
+
+<button onclick="saveTest()">Save Test</button>
+
+<button onclick="downloadPDF()">Download PDF</button>
+
+</div>
+
+<script>
+
+let students = [];
+let allTests = JSON.parse(localStorage.getItem("allTests")) || [];
+
+// Add Student
+function addStudent(){
+
+    let name = document.getElementById("studentName").value.trim();
+
+    if(name === ""){
+        alert("Enter Student Name");
+        return;
+    }
+
+    students.push({
+        name:name,
+        marks:0
+    });
+
+    document.getElementById("studentName").value="";
+    render();
+}
+
+// Render Table
+function render(){
+
+    let tbody = document.querySelector("#studentTable tbody");
+    tbody.innerHTML = "";
+
+    students.forEach((s,i)=>{
+
+        tbody.innerHTML += `
+        <tr>
+            <td>${i+1}</td>
+
+            <td>
+                <input
+                type="text"
+                value="${s.name}"
+                onchange="updateName(${i},this.value)">
+            </td>
+
+            <td>
+                <input
+                type="number"
+                value="${s.marks}"
+                onchange="updateMarks(${i},this.value)">
+            </td>
+
+            <td>
+                <button
+                class="delete-btn"
+                onclick="deleteStudent(${i})">
+                Delete
+                </button>
+            </td>
+        </tr>
+        `;
+    });
+}
+
+// Update Name
+function updateName(index,value){
+    students[index].name = value;
+}
+
+// Update Marks
+function updateMarks(index,value){
+    students[index].marks = value;
+}
+
+// Delete Student
+function deleteStudent(index){
+    students.splice(index,1);
+    render();
+}
+
+// Save Test
+function saveTest(){
+
+    let test = {
+        class:document.getElementById("classSelect").value,
+        date:document.getElementById("testDate").value,
+        totalMarks:document.getElementById("totalMarks").value,
+        students:students
+    };
+
+    allTests.push(test);
+
+    localStorage.setItem(
+        "allTests",
+        JSON.stringify(allTests)
+    );
+
+    alert("Test Saved Successfully!");
+}
+
+// Download PDF
+function downloadPDF(){
+
+    const { jsPDF } = window.jspdf;
+
+    let doc = new jsPDF();
+
+    let className =
+    document.getElementById("classSelect").value;
+
+    let date =
+    document.getElementById("testDate").value;
+
+    let total =
+    document.getElementById("totalMarks").value;
+
+    doc.setFontSize(18);
+    doc.text("PHYSICS TEST REPORT", 55, 15);
+
+    doc.setFontSize(11);
+    doc.text("Class: " + className, 10, 30);
+    doc.text("Date: " + date, 80, 30);
+    doc.text("Total Marks: " + total, 150, 30);
+
+    let rows = [];
+
+    students.forEach((s,i)=>{
+        rows.push([
+            i+1,
+            s.name,
+            s.marks
+        ]);
+    });
+
+    doc.autoTable({
+        startY:40,
+
+        head:[
+            ["#", "Student Name", "Marks"]
+        ],
+
+        body:rows,
+
+        theme:"grid",
+
+        headStyles:{
+            fillColor:[41,128,185],
+            textColor:255
+        },
+
+        styles:{
+            fontSize:11
+        }
+    });
+
+    doc.save("Physics_Test_Report.pdf");
+}
+
+</script>
+
+</body>
+</html>
